@@ -1,5 +1,5 @@
-import { cmd, commands } from '../src/command.js';
-import { config } from '../src/config.js';
+import { cmd, commands } from '../command.js';
+import config from '../config.js';
 
 cmd(
   {
@@ -23,9 +23,10 @@ cmd(
 
     const lines = [
       `👋 *Hello ${pushname}!*`,
-      `🤖 *${config.botName}*`,
+      `🤖 *${config.BOT_NAME}*`,
       `• *Session:* ${sessionId}`,
-      `• *Prefix:* ${config.prefix}`,
+      `• *Prefix:* ${config.PREFIX}`,
+      `• *Mode:* ${config.MODE}`,
       '',
     ];
 
@@ -33,7 +34,7 @@ cmd(
       lines.push(`*── ${category.toUpperCase()} ──*`);
       for (const item of items) {
         const aliases = item.alias?.length ? ` (${item.alias.join(', ')})` : '';
-        lines.push(`• \`${config.prefix}${item.pattern}\`${aliases} — ${item.desc}`);
+        lines.push(`• \`${config.PREFIX}${item.pattern}\`${aliases} — ${item.desc}`);
       }
       lines.push('');
     }

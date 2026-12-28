@@ -1,12 +1,12 @@
 {
   "name": "supun-mini-v2",
-  "version": "2.0.0",
-  "description": "High-speed multi-session WhatsApp bot base powered by Baileys & Fastify",
+  "version": "5.0.0",
+  "description": "Supun-MD v5 style high-speed multi-session WhatsApp bot powered by supunfernando-bail & Fastify",
   "type": "module",
-  "main": "src/index.js",
+  "main": "index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -1,4 +1,4 @@
-import { cmd } from '../src/command.js';
+import { cmd } from '../command.js';
 
 cmd(
   {

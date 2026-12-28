@@ -1,15 +1,18 @@
-import { config } from './config.js';
-import { logger } from './utils/logger.js';
-import { PluginLoader } from './plugins/loader.js';
-import { SessionManager } from './core/SessionManager.js';
-import { MessageHandler } from './core/MessageHandler.js';
-import { startApiServer } from './server/api.js';
-import { startCli } from './cli/interactive.js';
+import config from './config.js';
+import { logger } from './lib/logger.js';
+import { PluginLoader } from './lib/pluginLoader.js';
+import { SessionManager } from './lib/sessionManager.js';
+import { MessageHandler } from './lib/messageHandler.js';
+import { startApiServer } from './lib/server.js';
+import { startCli } from './lib/cli.js';
 
 async function bootstrap() {
-  logger.info({ bot: config.botName, prefix: config.prefix }, 'Booting multi-session WhatsApp bot...');
+  logger.info(
+    { bot: config.BOT_NAME, prefix: config.PREFIX, mode: config.MODE },
+    'Booting Supun-MD v5 Multi-Session Bot...'
+  );
 
-  const pluginLoader = new PluginLoader(config.pluginsDir);
+  const pluginLoader = new PluginLoader(config.PLUGINS_DIR);
   await pluginLoader.init();
 
   const sessionManager = new SessionManager(pluginLoader);

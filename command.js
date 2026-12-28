@@ -14,7 +14,7 @@ export function clearCommands() {
 }
 
 /**
- * Supun-MD v5 style command registration.
+ * Supun-MD v5 command registration.
  * @param {object} info
  * @param {Function} func
  */
