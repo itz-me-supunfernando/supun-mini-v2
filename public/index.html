@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supun-Mini-V2 • Multi-Session WhatsApp Bot</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat-pill { background: var(--card); border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; color: var(--muted); }
+    .stat-pill strong { color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 6px; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f1523; color: var(--text); font-size: 0.92rem; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 0.9rem; transition: 0.15s; }
+    .btn-primary { background: var(--accent); color: #052e16; width: 100%; margin-top: 14px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .btn-ghost { background: rgba(148, 163, 184, 0.12); color: var(--text); }
+    .session-item { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #0f1523; }
+    .session-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-connected { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .badge-qr, .badge-pairing, .badge-connecting { background: rgba(245,158,11,0.18); color: #fbbf24; }
+    .badge-disconnected, .badge-stopped { background: rgba(239,68,68,0.18); color: #f87171; }
+    .qr-box { margin-top: 12px; text-align: center; }
+    .qr-box img { background: #fff; padding: 8px; border-radius: 10px; max-width: 220px; }
+    .pairing-box { margin-top: 12px; background: #162033; padding: 12px; border-radius: 8px; text-align: center; font-size: 1.3rem; letter-spacing: 3px; font-weight: 700; color: #4ade80; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚡ Supun-Mini-V2 <span class="muted" style="font-weight:400;font-size:0.9rem;">Multi-Session Baileys</span></h1>
+      <div class="stats" id="statsBar">
+        <div class="stat-pill">Sessions: <strong id="stSessions">0</strong></div>
+        <div class="stat-pill">RAM: <strong id="stRam">0 MB</strong></div>
+        <div class="stat-pill">Messages: <strong id="stMsgs">0</strong></div>
+        <div class="stat-pill">Plugins: <strong id="stPlugins">0</strong></div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>➕ Connect New Session</h2>
+        <label>Session ID</label>
+        <input id="sessionId" placeholder="e.g. bot1 or shop_wa" />
+        <label>Login Method</label>
+        <select id="method" onchange="togglePhone()">
+          <option value="pairing">Pairing Code (Phone Number)</option>
+          <option value="qr">QR Code</option>
+        </select>
+        <div id="phoneWrap">
+          <label>Phone Number (with country code, no +)</label>
+          <input id="phoneNumber" placeholder="e.g. 94771234567" />
+        </div>
+        <button class="btn-primary" onclick="createSession()">Start Session</button>
+
+        <hr style="border-color: var(--border); margin: 20px 0;" />
+        <h2>📤 Quick Send Test</h2>
+        <label>Session ID</label>
+        <input id="sendSession" placeholder="e.g. bot1" />
+        <label>To (Number or JID)</label>
+        <input id="sendTo" placeholder="94771234567" />
+        <label>Message</label>
+        <input id="sendText" placeholder="Hello from Supun-Mini-V2!" />
+        <button class="btn-primary" onclick="sendTest()">Send Message</button>
+      </div>
+
+      <div class="card">
+        <h2>📱 Active Sessions</h2>
+        <div id="sessionsList"><p class="muted">Loading sessions...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sessionsMap = new Map();
+
+    function togglePhone() {
+      const m = document.getElementById('method').value;
+      document.getElementById('phoneWrap').style.display = m === 'pairing' ? 'block' : 'none';
+    }
+
+    async function createSession() {
+      const sessionId = document.getElementById('sessionId').value.trim();
+      const method = document.getElementById('method').value;
+      const phoneNumber = document.getElementById('phoneNumber').value.trim();
+      if (!sessionId) return alert('Enter a Session ID');
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, method, phoneNumber }),
+      });
+      const data = await res.json();
+      if (!data.ok) alert(data.error || 'Failed');
+    }
+
+    async function deleteSession(id) {
+      await fetch(`/api/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    }
+
+    async function restartSession(id) {
+      await fetch(`/api/sessions/${encodeURIComponent(id)}/restart`, { method: 'POST' });
+    }
+
+    async function sendTest() {
+      const id = document.getElementById('sendSession').value.trim();
+      const to = document.getElementById('sendTo').value.trim();
+      const text = document.getElementById('sendText').value.trim();
+      if (!id || !to || !text) return alert('Fill all send fields');
+      const res = await fetch(`/api/sessions/${encodeURIComponent(id)}/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to, text }),
+      });
+      const data = await res.json();
+      alert(data.ok ? `Sent! ID: ${data.messageId}` : `Error: ${data.error}`);
+    }
+
+    function renderSessions() {
+      const container = document.getElementById('sessionsList');
+      const list = Array.from(sessionsMap.values());
+      if (list.length === 0) {
+        container.innerHTML = '<p class="muted">No sessions yet. Create one on the left.</p>';
+        return;
+      }
+      container.innerHTML = list.map((s) => `
+        <div class="session-item">
+          <div class="session-top">
+            <div>
+              <strong>${s.id}</strong>
+              <div class="muted">${s.user?.id ? s.user.id.split(':')[0] : s.method.toUpperCase()}</div>
+            </div>
+            <span class="badge badge-${s.status}">${s.status}</span>
+          </div>
+          ${s.qrDataUrl ? `<div class="qr-box"><img src="${s.qrDataUrl}" alt="QR Code" /><div class="muted">Scan with WhatsApp</div></div>` : ''}
+          ${s.pairingCode ? `<div class="pairing-box">${s.pairingCode}</div><div class="muted" style="text-align:center;margin-top:4px;">Enter this code in WhatsApp &gt; Linked Devices</div>` : ''}
+          <div class="actions">
+            <button class="btn-sm btn-ghost" onclick="restartSession('${s.id}')">Restart</button>
+            <button class="btn-sm btn-danger" onclick="deleteSession('${s.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function refreshStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const d = await res.json();
+        if (!d.ok) return;
+        document.getElementById('stSessions').textContent = `${d.sessionsConnected}/${d.sessionsTotal}`;
+        document.getElementById('stRam').textContent = `${d.rssMb} MB`;
+        document.getElementById('stMsgs').textContent = d.totalMessages;
+        document.getElementById('stPlugins').textContent = d.pluginsCount;
+      } catch {}
+    }
+
+    const evtSource = new EventSource('/api/events');
+    evtSource.addEventListener('snapshot', (e) => {
+      const { sessions } = JSON.parse(e.data);
+      sessionsMap.clear();
+      sessions.forEach((s) => sessionsMap.set(s.id, s));
+      renderSessions();
+    });
+    evtSource.addEventListener('session:update', (e) => {
+      const s = JSON.parse(e.data);
+      sessionsMap.set(s.id, s);
+      renderSessions();
+    });
+    evtSource.addEventListener('session:deleted', (e) => {
+      const { sessionId } = JSON.parse(e.data);
+      sessionsMap.delete(sessionId);
+      renderSessions();
+    });
+
+    refreshStats();
+    setInterval(refreshStats, 3000);
+  </script>
+</body>
+</html>
