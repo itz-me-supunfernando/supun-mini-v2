@@ -104,24 +104,26 @@ While the bot is running, you can manage sessions directly from the terminal:
 
 ---
 
-## 🧩 Writing a Plugin
+## 🧩 Writing a Plugin (Supun-MD v5 `cmd` Style)
 
 Create a new file in `plugins/hello.js`:
 
 ```js
-export default {
-  command: 'hello',
-  aliases: ['hi'],
-  category: 'general',
-  description: 'Say hello',
-  ownerOnly: false,
-  groupOnly: false,
+import { cmd } from '../src/command.js';
 
-  async execute(ctx) {
-    await ctx.react('👋');
-    await ctx.reply(`Hello from session *${ctx.sessionId}*!`);
+cmd(
+  {
+    pattern: 'hello',
+    alias: ['hi'],
+    desc: 'Say hello',
+    category: 'main',
+    react: '👋',
+    filename: import.meta.url,
   },
-};
+  async (conn, mek, m, { from, pushname, reply, sessionId }) => {
+    await reply(`Hello *${pushname}* from session *${sessionId}*!`);
+  }
+);
 ```
 Save the file — it will hot-reload automatically!
 

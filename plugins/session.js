@@ -1,31 +1,44 @@
-export default {
-  command: 'session',
-  aliases: ['sessions', 'sess'],
-  category: 'owner',
-  description: 'Inspect or manage active WhatsApp sessions',
-  ownerOnly: true,
+import { cmd } from '../src/command.js';
 
-  async execute(ctx) {
-    const sub = (ctx.args[0] || 'list').toLowerCase();
-    const sessions = ctx.sessionManager.listSessions();
+cmd(
+  {
+    pattern: 'session',
+    alias: ['sessions', 'sess'],
+    desc: 'Inspect active WhatsApp sessions or reload plugins',
+    category: 'owner',
+    react: '📱',
+    fromMe: true,
+    use: '.session [list|reload]',
+    filename: import.meta.url,
+  },
+  async (_conn, _mek, _m, { args, reply, sessionManager, pluginLoader }) => {
+    const sub = (args[0] || 'list').toLowerCase();
 
     if (sub === 'list' || sub === 'status') {
+      const sessions = sessionManager.listSessions();
       if (sessions.length === 0) {
-        return ctx.reply('No active sessions.');
+        return reply('No active sessions.');
       }
       const lines = ['📱 *Active Sessions*', ''];
       for (const s of sessions) {
-        const icon = s.status === 'connected' ? '🟢' : s.status === 'qr' || s.status === 'pairing' ? '🟡' : '🔴';
-        lines.push(`${icon} *${s.id}* — ${s.status}${s.user?.id ? ` (${s.user.id.split(':')[0]})` : ''}`);
+        const icon =
+          s.status === 'connected'
+            ? '🟢'
+            : s.status === 'qr' || s.status === 'pairing'
+              ? '🟡'
+              : '🔴';
+        lines.push(
+          `${icon} *${s.id}* — ${s.status}${s.user?.id ? ` (${s.user.id.split(':')[0]})` : ''}`
+        );
       }
-      return ctx.reply(lines.join('\n'));
+      return reply(lines.join('\n'));
     }
 
     if (sub === 'reload') {
-      await ctx.pluginLoader.reloadAll();
-      return ctx.reply(`🔄 Reloaded ${ctx.pluginLoader.uniquePlugins.size} plugins.`);
+      await pluginLoader.reloadAll();
+      return reply(`🔄 Reloaded ${pluginLoader.uniquePlugins.length} plugins.`);
     }
 
-    return ctx.reply('Usage: `.session list` | `.session reload`');
-  },
-};
+    return reply('Usage: `.session list` | `.session reload`');
+  }
+);

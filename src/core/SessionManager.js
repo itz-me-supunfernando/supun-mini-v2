@@ -31,6 +31,28 @@ export class SessionManager extends EventEmitter {
     this.messageHandler = handler;
   }
 
+  /**
+   * Fetch and cache group metadata with TTL for maximum speed.
+   * @param {import('@whiskeysockets/baileys').WASocket} sock
+   * @param {string} jid
+   */
+  async getGroupMetadata(sock, jid) {
+    const cached = this.groupCache.get(jid);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    try {
+      const data = await sock.groupMetadata(jid);
+      this.groupCache.set(jid, {
+        data,
+        expiresAt: Date.now() + config.groupCacheTtlMs,
+      });
+      return data;
+    } catch {
+      return cached?.data || null;
+    }
+  }
+
   async _getWaVersion() {
     if (this._waVersion) return this._waVersion;
     try {

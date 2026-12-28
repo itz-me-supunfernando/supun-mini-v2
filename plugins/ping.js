@@ -1,22 +1,27 @@
-export default {
-  command: 'ping',
-  aliases: ['speed', 'p'],
-  category: 'general',
-  description: 'Check bot response speed, uptime, and memory usage',
+import { cmd } from '../src/command.js';
 
-  async execute(ctx) {
+cmd(
+  {
+    pattern: 'ping',
+    alias: ['speed', 'p'],
+    desc: 'Check bot response speed, RAM, and uptime',
+    category: 'main',
+    react: '⚡',
+    use: '.ping',
+    filename: import.meta.url,
+  },
+  async (_conn, _mek, _m, { reply, sessionId }) => {
     const start = performance.now();
-    await ctx.react('⚡');
-    const latency = (performance.now() - start).toFixed(2);
     const rssMb = (process.memoryUsage().rss / 1024 / 1024).toFixed(1);
     const uptime = Math.floor(process.uptime());
+    const latency = (performance.now() - start).toFixed(2);
 
-    await ctx.reply(
+    await reply(
       `⚡ *Pong!*\n` +
-      `• *Session:* ${ctx.sessionId}\n` +
-      `• *Speed:* ${latency} ms\n` +
-      `• *RAM:* ${rssMb} MB\n` +
-      `• *Uptime:* ${uptime}s`
+        `• *Session:* ${sessionId}\n` +
+        `• *Speed:* ${latency} ms\n` +
+        `• *RAM:* ${rssMb} MB\n` +
+        `• *Uptime:* ${uptime}s`
     );
-  },
-};
+  }
+);

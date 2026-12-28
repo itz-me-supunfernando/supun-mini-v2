@@ -2,16 +2,13 @@ import { watch } from 'node:fs';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { clearCommands, commandMap, commands, onListeners } from '../command.js';
 import { logger } from '../utils/logger.js';
 
 export class PluginLoader {
   /** @param {string} pluginsDir */
   constructor(pluginsDir) {
     this.pluginsDir = pluginsDir;
-    /** @type {Map<string, object>} */
-    this.commands = new Map();
-    /** @type {Map<string, object>} */
-    this.uniquePlugins = new Map();
     this._watcher = null;
     this._reloadTimer = null;
   }
@@ -24,8 +21,7 @@ export class PluginLoader {
 
   async reloadAll() {
     const files = await readdir(this.pluginsDir);
-    const nextCommands = new Map();
-    const nextUnique = new Map();
+    clearCommands();
 
     for (const file of files) {
       if (extname(file) !== '.js') continue;
@@ -33,46 +29,38 @@ export class PluginLoader {
       try {
         // Cache-busting query string for ESM hot-reload
         const fileUrl = `${pathToFileURL(fullPath).href}?t=${Date.now()}`;
-        const mod = await import(fileUrl);
-        const plugin = mod.default;
-        if (!plugin || !plugin.command || typeof plugin.execute !== 'function') {
-          logger.warn({ file }, 'Skipped invalid plugin (missing command or execute)');
-          continue;
-        }
-
-        const primary = plugin.command.toLowerCase();
-        nextCommands.set(primary, plugin);
-        nextUnique.set(primary, plugin);
-
-        if (Array.isArray(plugin.aliases)) {
-          for (const alias of plugin.aliases) {
-            nextCommands.set(String(alias).toLowerCase(), plugin);
-          }
-        }
+        await import(fileUrl);
       } catch (err) {
         logger.error({ file, err: err.message }, 'Failed to load plugin');
       }
     }
 
-    this.commands = nextCommands;
-    this.uniquePlugins = nextUnique;
-    logger.info({ count: this.uniquePlugins.size }, 'Plugins loaded');
+    logger.info(
+      { commands: commands.length, listeners: onListeners.length },
+      'Plugins loaded'
+    );
   }
 
-  /** @param {string} cmd */
-  get(cmd) {
-    return this.commands.get(cmd.toLowerCase());
+  /** @param {string} name */
+  get(name) {
+    return commandMap.get(name.toLowerCase());
+  }
+
+  get uniquePlugins() {
+    return commands;
   }
 
   list() {
-    return Array.from(this.uniquePlugins.values()).map((p) => ({
-      command: p.command,
-      aliases: p.aliases || [],
-      category: p.category || 'general',
-      description: p.description || '',
-      ownerOnly: Boolean(p.ownerOnly),
-      groupOnly: Boolean(p.groupOnly),
-    }));
+    return commands
+      .filter((c) => c.pattern && !c.dontAddCommandList)
+      .map((c) => ({
+        command: c.pattern,
+        aliases: c.alias || [],
+        category: c.category || 'misc',
+        description: c.desc || '',
+        ownerOnly: Boolean(c.fromMe),
+        groupOnly: Boolean(c.groupOnly),
+      }));
   }
 
   _startWatcher() {
